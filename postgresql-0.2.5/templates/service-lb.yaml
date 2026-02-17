@@ -1,0 +1,32 @@
+{{- if .Values.loadBalancerService.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ template "postgresql.fullname" . }}-lb
+  labels:
+    app: {{ template "postgresql.name" . }}
+    chart: {{ template "postgresql.chart" . }}
+    release: {{ .Release.Name | quote }}
+    heritage: {{ .Release.Service | quote }}
+{{- with .Values.loadBalancerService.annotations }}
+  annotations:
+{{ toYaml . | indent 4 }}
+{{- end }}
+spec:
+  type: LoadBalancer
+  {{- if .Values.loadBalancerService.loadBalancerIP }}
+  loadBalancerIP: {{ .Values.loadBalancerService.loadBalancerIP | quote }}
+  {{- end }}
+  {{- if .Values.loadBalancerService.loadBalancerSourceRanges }}
+  loadBalancerSourceRanges:
+{{ toYaml .Values.loadBalancerService.loadBalancerSourceRanges | indent 4 }}
+  {{- end }}
+  ports:
+  - name: postgresql
+    port: {{ .Values.postgresql.port }}
+    targetPort: postgresql
+  selector:
+    app: {{ template "postgresql.name" . }}
+    release: {{ .Release.Name | quote }}
+{{- end }}
